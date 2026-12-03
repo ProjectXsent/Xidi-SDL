@@ -22,7 +22,7 @@ Xidi is not useful if:
 
 - A game already uses the XInput API to communicate with controllers. These games would not benefit from Xidi.
 
-- The problem arises with controllers that are not registered in the SDL controller database. Use the [SDL Controller Test](https://libsdl.org/tmp/testcontroller.zip) to create a controller mapping and save it in  gamecontrollerdb.txt.
+- The problem arises with controllers that are not registered in the SDL controller database. Use the [SDL Controller Test](https://libsdl.org/tmp/testcontroller.zip) to create a controller mapping and save it in  `gamecontrollerdb.txt`. Place the txt file next to the game's exe/SDL3.dll.
 
 - The problem arises from an older non-XInput controller being used with an XInput-based game. This is the inverse of the problem Xidi solves, for which solution like the [Xbox 360 Controller Emulator](https://www.x360ce.com/) or the [XInput SDL Wrapper](https://github.com/ProjectXsent/xinput-sdl-wrapper) is needed.
 
