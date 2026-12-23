@@ -1676,12 +1676,15 @@ namespace Xidi
     constexpr Infra::Message::ESeverity kMethodSeverity = Infra::Message::ESeverity::SuperDebug;
     constexpr Infra::Message::ESeverity kMethodSeverityForError = Infra::Message::ESeverity::Info;
 
-    // DIDEVICEOBJECTDATA and DIDEVICEOBJECTDATA_DX3 are defined identically for all DirectInput
-    // versions below 8. There is therefore no need to differentiate, as the distinction between
-    // "dinput" and "dinput8" takes care of it.
+    // The library is built with DIRECTINPUT_VERSION 0x0800, so DIDEVICEOBJECTDATA includes the
+    // DirectInput 8 uAppData member. Applications using older versions pass the smaller DX3 layout.
+    using ObjectDataType = std::conditional_t<
+        DirectInputVersionIs8<diVersion>,
+        DIDEVICEOBJECTDATA,
+        DIDEVICEOBJECTDATA_DX3>;
 
     if ((false == IsApplicationDataFormatSet()) || (nullptr == pdwInOut) ||
-        (sizeof(DIDEVICEOBJECTDATA) != cbObjectData))
+        (sizeof(ObjectDataType) != cbObjectData))
       LOG_INVOCATION_AND_RETURN(DIERR_INVALIDPARAM, kMethodSeverityForError);
 
     switch (dwFlags)
@@ -1704,28 +1707,30 @@ namespace Xidi
 
     if (nullptr != rgdod)
     {
+      ObjectDataType* const objectData = reinterpret_cast<ObjectDataType*>(rgdod);
+
       for (DWORD i = 0; i < numEventsAffected; ++i)
       {
         const Controller::StateChangeEventBuffer::SEvent& event =
             controller->GetEventBufferEvent(i);
-        ZeroMemory(&rgdod[i], sizeof(rgdod[i]));
-        rgdod[i].dwOfs = dataFormat->GetOffsetForElement(event.data.element)
+        ZeroMemory(&objectData[i], sizeof(objectData[i]));
+        objectData[i].dwOfs = dataFormat->GetOffsetForElement(event.data.element)
                              .value(); // A value should always be present.
-        rgdod[i].dwTimeStamp = event.timestamp;
-        rgdod[i].dwSequence = event.sequence;
+        objectData[i].dwTimeStamp = event.timestamp;
+        objectData[i].dwSequence = event.sequence;
 
         switch (event.data.element.type)
         {
           case Controller::EElementType::Axis:
-            rgdod[i].dwData = (DWORD)DataFormat::DirectInputAxisValue(event.data.value.axis);
+            objectData[i].dwData = (DWORD)DataFormat::DirectInputAxisValue(event.data.value.axis);
             break;
 
           case Controller::EElementType::Button:
-            rgdod[i].dwData = (DWORD)DataFormat::DirectInputButtonValue(event.data.value.button);
+            objectData[i].dwData = (DWORD)DataFormat::DirectInputButtonValue(event.data.value.button);
             break;
 
           case Controller::EElementType::Pov:
-            rgdod[i].dwData = (DWORD)DataFormat::DirectInputPovValue(event.data.value.povDirection);
+            objectData[i].dwData = (DWORD)DataFormat::DirectInputPovValue(event.data.value.povDirection);
             break;
 
           default:
